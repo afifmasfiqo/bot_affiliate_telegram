@@ -228,6 +228,7 @@ async function callGeminiWithRetry({ apiKey, models, systemPrompt, userPrompt })
       } catch (err) {
         lastStatus = 504;
         lastError = err?.name === 'AbortError' ? 'timeout (>14 dtk)' : (err?.message || 'gagal fetch Gemini');
+        errorTrail.push(`${model} (${lastStatus})`);
         if (attempt < maxAttempts - 1) {
           await new Promise((r) => setTimeout(r, 800));
           continue;

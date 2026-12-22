@@ -1,6 +1,7 @@
 function decodeEntities(str) {
   return String(str || '')
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/gi, '&')
     .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
       const code = parseInt(hex, 16);
       return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : '';
@@ -13,8 +14,7 @@ function decodeEntities(str) {
     .replace(/&quot;/gi, '"')
     .replace(/&apos;|&#039;/gi, "'")
     .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&amp;/gi, '&');
+    .replace(/&gt;/gi, '>');
 }
 
 function stripTags(str) {

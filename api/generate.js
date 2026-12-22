@@ -77,11 +77,12 @@ async function callGeminiForJson({ apiKey, models, systemPrompt, userPrompt }) {
 
         const data = await res.json().catch(() => ({}));
 
-        if (!res.ok) {
+       if (!res.ok) {
           const apiMsg = data?.error?.message || `HTTP ${res.status}`;
           lastStatus = res.status;
           lastError = apiMsg;
           lastModel = model;
+          errorTrail.push(`${model} (coba ${attempt + 1}, ${res.status}): ${apiMsg}`);
 
           const isTemporary = [500, 502, 503, 504].includes(res.status);
           const isQuota = res.status === 429;
@@ -97,7 +98,7 @@ async function callGeminiForJson({ apiKey, models, systemPrompt, userPrompt }) {
           if (fallbackRaw) {
             return { ok: true, raw: fallbackRaw, warning: fallbackWarn, modelUsed: lastModel };
           }
-          return { ok: false, status: res.status, error: apiMsg, modelUsed: model };
+          return { ok: false, status: res.status, error: apiMsg, modelUsed: model, errorTrail };
         }
 
         const candidate = data?.candidates?.[0];

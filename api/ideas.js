@@ -256,10 +256,10 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'GEMINI_API_KEY atau GEMINI_MODEL belum dipasang di Vercel.' });
   }
 
-  const feeds = [
-    { url: '[https://minepi.com/blog/feed/](https://minepi.com/blog/feed/)', label: 'Blog Resmi Pi', max: 4 },
-    { url: '[https://news.google.com/rss/search?q=Pi+Network&hl=id&gl=ID&ceid=ID:id](https://news.google.com/rss/search?q=Pi+Network&hl=id&gl=ID&ceid=ID:id)', label: 'Google News ID', max: 4 },
-    { url: '[https://news.google.com/rss/search?q=Pi+Network&hl=en-US&gl=US&ceid=US:en](https://news.google.com/rss/search?q=Pi+Network&hl=en-US&gl=US&ceid=US:en)', label: 'Google News Global', max: 4 }
+ const feeds = [
+    { url: 'https://minepi.com/blog/feed/', label: 'Blog Resmi Pi', max: 4 },
+    { url: 'https://news.google.com/rss/search?q=Pi+Network&hl=id&gl=ID&ceid=ID:id', label: 'Google News ID', max: 4 },
+    { url: 'https://news.google.com/rss/search?q=Pi+Network&hl=en-US&gl=US&ceid=US:en', label: 'Google News Global', max: 4 }
   ];
 
   const settled = await Promise.allSettled(

@@ -239,7 +239,7 @@ async function callGeminiWithRetry({ apiKey, models, systemPrompt, userPrompt })
     }
   }
 
-  return { ok: false, status: lastStatus, error: lastError };
+ return { ok: false, status: lastStatus, error: lastError, errorTrail };
 }
 
 export default async function handler(req, res) {

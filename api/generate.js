@@ -141,12 +141,13 @@ async function callGeminiForJson({ apiKey, models, systemPrompt, userPrompt }) {
         if (hasNextModel) {
           break;
         }
-      } catch (err) {
+     } catch (err) {
         lastStatus = 504;
         lastError = err?.name === 'AbortError'
           ? 'timeout (>18 dtk)'
           : (err?.message || 'gagal fetch Gemini');
         lastModel = model;
+        errorTrail.push(`${model} (coba ${attempt + 1}, 504): ${lastError}`);
 
         if (attempt < maxAttempts - 1) {
           await new Promise((r) => setTimeout(r, 800));

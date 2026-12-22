@@ -30,17 +30,32 @@ function extractTag(xmlBlock, tagName) {
   return match ? match[1] : '';
 }
 
-function parseRssItems(xml, sourceLabel, maxItems = 5) {
-  const items = [];
-  const matches = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
+function extractLink(xmlBlock) {
+  const inner = decodeEntities(extractTag(xmlBlock, 'link')).trim();
+  if (/^https?:\/\//i.test(inner)) return inner;
 
-  for (const block of matches) {
+  const hrefMatch = xmlBlock.match(/<link[^>]*\bhref=["']([^"']+)["'][^>]*>/i);
+  if (hrefMatch) {
+    const href = decodeEntities(hrefMatch[1]).trim();
+    if (/^https?:\/\//i.test(href)) return href;
+  }
+  return '';
+}
+
+function parseFeedItems(xml, sourceLabel, maxItems = 4) {
+  const items = [];
+  const rssBlocks = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
+  const atomBlocks = rssBlocks.length > 0 ? [] : (xml.match(/<entry[\s\S]*?<\/entry>/gi) || []);
+  const blocks = rssBlocks.length > 0 ? rssBlocks : atomBlocks;
+
+  for (const block of blocks) {
     if (items.length >= maxItems) break;
     const title = stripTags(extractTag(block, 'title'));
-    const rawLink = decodeEntities(extractTag(block, 'link')).trim();
-    const link = /^https?:\/\//i.test(rawLink) ? rawLink : '';
-    const pubDate = stripTags(extractTag(block, 'pubDate'));
-    const desc = stripTags(extractTag(block, 'description')).slice(0, 220);
+    const link = extractLink(block);
+    const pubDate = stripTags(extractTag(block, 'pubDate') || extractTag(block, 'updated') || extractTag(block, 'published'));
+    const desc = stripTags(
+      extractTag(block, 'description') || extractTag(block, 'summary') || extractTag(block, 'content')
+    ).slice(0, 220);
 
     if (title) {
       items.push({ title, link, pubDate, desc, sourceLabel });
@@ -51,20 +66,39 @@ function parseRssItems(xml, sourceLabel, maxItems = 5) {
 
 async function fetchRss(url, sourceLabel, maxItems) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), 6500);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
+      redirect: 'follow',
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; ContentStudio/1.0)',
-        'Accept': 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+        'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7'
       }
     });
-    if (!res.ok) return [];
+
+    if (!res.ok) {
+      return { items: [], diag: `${sourceLabel}: HTTP ${res.status}` };
+    }
+
     const xml = await res.text();
-    return parseRssItems(xml, sourceLabel, maxItems);
-  } catch {
-    return [];
+    const items = parseFeedItems(xml, sourceLabel, maxItems);
+
+    if (items.length === 0) {
+      const snippet = xml.replace(/\s+/g, ' ').trim().slice(0, 70);
+      return {
+        items: [],
+        diag: `${sourceLabel}: HTTP 200 tapi 0 item (panjang ${xml.length} kar, awal: "${snippet}")`
+      };
+    }
+
+    return { items, diag: `${sourceLabel}: OK (${items.length} item)` };
+  } catch (err) {
+    const reason = err?.name === 'AbortError'
+      ? 'timeout (>6,5 dtk)'
+      : `${err?.name || 'Error'}: ${err?.message || 'gagal fetch'}`;
+    return { items: [], diag: `${sourceLabel}: ${reason}` };
   } finally {
     clearTimeout(timeout);
   }
@@ -86,18 +120,26 @@ export default async function handler(req, res) {
   }
 
   const feeds = [
-    { url: '[https://minepi.com/blog/feed/](https://minepi.com/blog/feed/)', label: 'Blog Resmi Pi', max: 4 },
-    { url: '[https://news.google.com/rss/search?q=%22Pi+Network%22&hl=id&gl=ID&ceid=ID:id](https://news.google.com/rss/search?q=%22Pi+Network%22&hl=id&gl=ID&ceid=ID:id)', label: 'Google News ID', max: 4 },
-    { url: '[https://news.google.com/rss/search?q=%22Pi+Network%22&hl=en-US&gl=US&ceid=US:en](https://news.google.com/rss/search?q=%22Pi+Network%22&hl=en-US&gl=US&ceid=US:en)', label: 'Google News Global', max: 4 }
+    { url: 'https://minepi.com/blog/feed/', label: 'Blog Resmi Pi', max: 4 },
+    { url: 'https://news.google.com/rss/search?q=Pi+Network&hl=id&gl=ID&ceid=ID:id', label: 'Google News ID', max: 4 },
+    { url: 'https://news.google.com/rss/search?q=Pi+Network&hl=en-US&gl=US&ceid=US:en', label: 'Google News Global', max: 4 }
   ];
 
   const settled = await Promise.allSettled(
     feeds.map((f) => fetchRss(f.url, f.label, f.max))
   );
 
-  const rawItems = settled
-    .filter((s) => s.status === 'fulfilled')
-    .flatMap((s) => s.value);
+  const rawItems = [];
+  const diags = [];
+
+  for (const s of settled) {
+    if (s.status === 'fulfilled') {
+      rawItems.push(...s.value.items);
+      diags.push(s.value.diag);
+    } else {
+      diags.push(`Fetch gagal: ${s.reason?.message || 'tidak diketahui'}`);
+    }
+  }
 
   const seenTitles = new Set();
   const items = [];
@@ -111,7 +153,7 @@ export default async function handler(req, res) {
 
   if (items.length === 0) {
     return res.status(502).json({
-      error: 'Sumber RSS Pi Network sedang tidak bisa diakses. Tempel teks postingan/berita secara manual di kolom input.'
+      error: `Sumber RSS Pi Network belum bisa dibaca dari Vercel.\n\nDetail tiap sumber:\n- ${diags.join('\n- ')}\n\nSementara ini kamu tetap bisa tempel teks postingan/berita secara manual di kolom input.`
     });
   }
 
@@ -145,7 +187,7 @@ Aturan wajib:
 }`;
 
   try {
-    const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(model)}:generateContent`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const geminiRes = await fetch(endpoint, {
       method: 'POST',
       headers: {

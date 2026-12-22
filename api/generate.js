@@ -1,3 +1,167 @@
+function extractJsonObject(rawText) {
+  const cleaned = String(rawText || '')
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  if (!cleaned) {
+    return { ok: false, reason: 'respons teks kosong' };
+  }
+
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { ok: true, value: parsed };
+    }
+    return { ok: false, reason: 'hasil JSON bukan objek' };
+  } catch (err) {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try {
+        const sliced = JSON.parse(cleaned.slice(start, end + 1));
+        if (sliced && typeof sliced === 'object' && !Array.isArray(sliced)) {
+          return { ok: true, value: sliced };
+        }
+      } catch (err2) {
+        return { ok: false, reason: err2.message };
+      }
+    }
+    return { ok: false, reason: err.message };
+  }
+}
+
+async function callGeminiForJson({ apiKey, models, systemPrompt, userPrompt }) {
+  let lastStatus = 500;
+  let lastError = 'Tidak diketahui';
+  let lastModel = models[0] || '';
+  let fallbackRaw = '';
+  let fallbackWarn = '';
+
+  for (let mIdx = 0; mIdx < models.length; mIdx++) {
+    const model = models[mIdx];
+    const hasNextModel = mIdx < models.length - 1;
+    const maxAttempts = hasNextModel ? 1 : 2;
+    const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(model)}:generateContent`;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 18000);
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemPrompt }]
+            },
+            contents: [
+              {
+                role: 'user',
+                parts: [{ text: userPrompt }]
+              }
+            ],
+            generationConfig: {
+              temperature: 0.7,
+              maxOutputTokens: 8192,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          const apiMsg = data?.error?.message || `HTTP ${res.status}`;
+          lastStatus = res.status;
+          lastError = apiMsg;
+          lastModel = model;
+
+          const isTemporary = [500, 502, 503, 504].includes(res.status);
+          const isQuota = res.status === 429;
+
+          if (isTemporary && attempt < maxAttempts - 1) {
+            await new Promise((r) => setTimeout(r, 1000));
+            continue;
+          }
+          if (hasNextModel && (isTemporary || isQuota || res.status === 404)) {
+            break;
+          }
+
+          if (fallbackRaw) {
+            return { ok: true, raw: fallbackRaw, warning: fallbackWarn, modelUsed: lastModel };
+          }
+          return { ok: false, status: res.status, error: apiMsg, modelUsed: model };
+        }
+
+        const candidate = data?.candidates?.[0];
+        const parts = candidate?.content?.parts || [];
+        const rawText = parts
+          .filter((p) => !p.thought && typeof p.text === 'string')
+          .map((p) => p.text)
+          .join('')
+          .trim();
+        const finishReason = candidate?.finishReason || data?.promptFeedback?.blockReason || 'UNKNOWN';
+        const thoughtsTokens = data?.usageMetadata?.thoughtsTokenCount;
+        const extracted = extractJsonObject(rawText);
+
+        if (extracted.ok) {
+          return { ok: true, result: extracted.value, modelUsed: model };
+        }
+
+        const diag = [
+          `model=${model}`,
+          `finish=${finishReason}`,
+          `panjang=${rawText.length}`,
+          typeof thoughtsTokens === 'number' ? `thoughtTokens=${thoughtsTokens}` : null,
+          `parse=${extracted.reason}`
+        ].filter(Boolean).join(', ');
+
+        if (rawText && !fallbackRaw) {
+          fallbackRaw = rawText;
+          fallbackWarn = `Output AI belum berbentuk JSON rapi (${diag}), ditampilkan sebagai teks mentah.`;
+        }
+
+        lastStatus = 502;
+        lastError = `Respons kosong atau JSON tidak valid (${diag})`;
+        lastModel = model;
+
+        if (attempt < maxAttempts - 1) {
+          await new Promise((r) => setTimeout(r, 800));
+          continue;
+        }
+        if (hasNextModel) {
+          break;
+        }
+      } catch (err) {
+        lastStatus = 504;
+        lastError = err?.name === 'AbortError'
+          ? 'timeout (>18 dtk)'
+          : (err?.message || 'gagal fetch Gemini');
+        lastModel = model;
+
+        if (attempt < maxAttempts - 1) {
+          await new Promise((r) => setTimeout(r, 800));
+          continue;
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+  }
+
+  if (fallbackRaw) {
+    return { ok: true, raw: fallbackRaw, warning: fallbackWarn, modelUsed: lastModel };
+  }
+
+  return { ok: false, status: lastStatus, error: lastError, modelUsed: lastModel };
+}
+
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
@@ -8,12 +172,14 @@ export default async function handler(req, res) {
   }
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const model = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
+  const primaryModel = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
+  const fallbackModel = (process.env.GEMINI_FALLBACK_MODEL || '').trim().replace(/^models\//, '');
+  const models = [...new Set([primaryModel, fallbackModel].filter(Boolean))];
 
   if (!apiKey) {
     return res.status(500).json({ error: 'GEMINI_API_KEY belum dipasang di Vercel Environment Variables.' });
   }
-  if (!model) {
+  if (models.length === 0) {
     return res.status(500).json({ error: 'GEMINI_MODEL belum dipasang di Vercel Environment Variables.' });
   }
 
@@ -153,87 +319,53 @@ Gunakan struktur JSON persis seperti ini:
 }`;
   }
 
-  try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const aiResult = await callGeminiForJson({ apiKey, models, systemPrompt, userPrompt });
 
-    const geminiRes = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemPrompt }]
-        },
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: userPrompt }]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 4096,
-          responseMimeType: 'application/json'
-        }
-      })
-    });
-
-    const data = await geminiRes.json().catch(() => ({}));
-
-    if (!geminiRes.ok) {
-      const apiMsg = data?.error?.message || `HTTP ${geminiRes.status}`;
-      if (geminiRes.status === 429) {
-        return res.status(429).json({
-          error: `Batas permintaan Gemini tercapai (429). Tunggu 30–60 detik lalu coba lagi. Detail: ${apiMsg}`
-        });
-      }
-      if (geminiRes.status === 400 || geminiRes.status === 404) {
-        return res.status(geminiRes.status).json({
-          error: `Gagal memanggil model "${model}". Cek kembali GEMINI_API_KEY dan GEMINI_MODEL di Vercel. Detail: ${apiMsg}`
-        });
-      }
-      return res.status(geminiRes.status).json({
-        error: `Error Gemini (${geminiRes.status}): ${apiMsg}`
+  if (!aiResult.ok) {
+    if (aiResult.status === 429) {
+      return res.status(429).json({
+        error: `Batas permintaan Gemini tercapai (429) pada model "${aiResult.modelUsed}". Tunggu 30–60 detik lalu coba lagi. Detail: ${aiResult.error}`
       });
     }
-
-    const candidate = data?.candidates?.[0];
-    const parts = candidate?.content?.parts || [];
-    const rawText = parts
-      .filter((p) => !p.thought && typeof p.text === 'string')
-      .map((p) => p.text)
-      .join('')
-      .trim();
-
-    if (!rawText) {
-      const reason = data?.promptFeedback?.blockReason || candidate?.finishReason || 'respons kosong';
+    if (aiResult.status === 400 || aiResult.status === 404) {
+      return res.status(aiResult.status).json({
+        error: `Gagal memanggil model "${aiResult.modelUsed}". Cek kembali GEMINI_API_KEY, GEMINI_MODEL, dan GEMINI_FALLBACK_MODEL di Vercel. Detail: ${aiResult.error}`
+      });
+    }
+    if (aiResult.status === 502) {
       return res.status(502).json({
-        error: `Gemini tidak menghasilkan teks (${reason}). Coba ubah atau ringkas bahan inputnya.`
+        error: `Gemini belum menghasilkan JSON lengkap (${aiResult.error}). Coba ringkas input atau ulangi beberapa saat lagi.`
       });
     }
-
-    const cleaned = rawText
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/\s*```$/i, '')
-      .trim();
-
-    try {
-      const parsed = JSON.parse(cleaned);
-      return res.status(200).json({ ok: true, mode, result: parsed });
-    } catch {
-      return res.status(200).json({
-        ok: true,
-        mode,
-        raw: rawText,
-        warning: 'Output AI tidak berbentuk JSON rapi, ditampilkan sebagai teks mentah.'
+    if (aiResult.status === 503 || aiResult.status === 504) {
+      return res.status(aiResult.status).json({
+        error: `Server Gemini sedang sibuk / timeout (${aiResult.status}). Tunggu sebentar lalu coba lagi. Detail: ${aiResult.error}`
       });
     }
-  } catch (err) {
-    return res.status(500).json({
-      error: `Terjadi kesalahan server: ${err?.message || 'Tidak diketahui'}`
+    return res.status(aiResult.status).json({
+      error: `Error Gemini (${aiResult.status}): ${aiResult.error}`
     });
   }
+
+  if (aiResult.raw) {
+    return res.status(200).json({
+      ok: true,
+      mode,
+      raw: aiResult.raw,
+      warning: aiResult.warning,
+      modelUsed: aiResult.modelUsed
+    });
+  }
+
+  const parsed = aiResult.result;
+  if (mode === 'pi' && typeof parsed.srt_draf === 'string') {
+    parsed.srt_draf = parsed.srt_draf.replace(/\\n/g, '\n');
+  }
+
+  return res.status(200).json({
+    ok: true,
+    mode,
+    result: parsed,
+    modelUsed: aiResult.modelUsed
+  });
 }

@@ -216,8 +216,8 @@ async function callGeminiWithRetry({ apiKey, models, systemPrompt, userPrompt })
         const isTemporary = [500, 502, 503, 504].includes(res.status);
         const isQuota = res.status === 429;
 
-        if (isTemporary && attempt < maxAttempts - 1) {
-          await new Promise((r) => setTimeout(r, 1000));
+       if (isTemporary && attempt < maxAttempts - 1) {
+          await new Promise((r) => setTimeout(r, 2500));
           continue;
         }
         if (hasNextModel && (isTemporary || isQuota || res.status === 404)) {

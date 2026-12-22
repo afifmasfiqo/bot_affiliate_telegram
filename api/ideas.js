@@ -178,8 +178,8 @@ async function callGeminiWithRetry({ apiKey, models, systemPrompt, userPrompt })
     const model = models[mIdx];
     const hasNextModel = mIdx < models.length - 1;
     const maxAttempts = hasNextModel ? 1 : 2;
-    const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(model)}:generateContent`;
-
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 14000);

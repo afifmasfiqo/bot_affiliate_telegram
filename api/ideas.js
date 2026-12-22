@@ -329,20 +329,23 @@ Aturan wajib:
 
   const aiResult = await callGeminiWithRetry({ apiKey, models, systemPrompt, userPrompt });
 
-  if (!aiResult.ok) {
+if (!aiResult.ok) {
     res.setHeader('Cache-Control', 'no-store');
+    const modelNote = Array.isArray(aiResult.errorTrail) && aiResult.errorTrail.length > 0
+      ? aiResult.errorTrail.join(' -> ')
+      : `${aiResult.modelUsed || 'model tidak diketahui'} (${aiResult.status})`;
     if ([429, 500, 502, 503, 504].includes(aiResult.status)) {
       return res.status(200).json({
         ok: true,
-        ringkasan_sumber: `Gemini sedang sibuk (${aiResult.status}) — menampilkan 3 judul RSS terbaru langsung (${items.length} berita terpindai). Coba lagi sebentar untuk kurasi AI:`,
+        ringkasan_sumber: `Gemini sedang sibuk [${modelNote}] — menampilkan 3 judul RSS terbaru langsung (${items.length} berita terpindai). Coba lagi sebentar untuk kurasi AI:`,
         ide: buildRawRssFallback(items)
       });
     }
     return res.status(aiResult.status).json({
-      error: `Gagal meracik ide (${aiResult.status}): ${aiResult.error}`
+      error: `Gagal meracik ide [${modelNote}]: ${aiResult.error}`
     });
   }
-
+  
   const candidate = aiResult.data?.candidates?.[0];
   const parts = candidate?.content?.parts || [];
   const rawText = parts

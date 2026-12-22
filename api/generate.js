@@ -309,14 +309,18 @@ Gunakan struktur JSON persis seperti ini:
   ],
   "vo_lengkap": "gabungan naskah voice-over utuh siap tempel ke TTS/CapCut",
   "srt_draf": "1\\n00:00:00,000 --> 00:00:10,000\\nBaris subtitle...\\n\\n2\\n...",
-  "prompt_gemini": [
+ "prompt_gemini": [
     {
-      "judul": "Klip 1 - Pembuka / B-Roll (9:16, 8-10 dtk)",
+      "judul": "Klip 1 - Pembuka / Hook (9:16, 8-10 dtk)",
+      "prompt": "detailed English prompt for Gemini video generation"
+    },
+    {
+      "judul": "Klip 2 - B-Roll / Penutup (9:16, 8-10 dtk)",
       "prompt": "detailed English prompt for Gemini video generation"
     }
   ],
   "deskripsi_bilingual": "Paragraf Indonesia singkat + Paragraf Inggris singkat + tepat 5 tagar global",
-  "pinned_disclaimer": "Teks komentar pin bilingual (bukan nasihat keuangan & pengingat cek sumber resmi)",
+  "pinned_disclaimer": "Teks komentar pin bilingual: 1-2 kalimat Bahasa Indonesia + 1-2 kalimat Bahasa Inggris (bukan nasihat keuangan & pengingat cek sumber resmi)",
   "ide_shopee_relevan": "1 saran produk Shopee Affiliate relevan (misalnya aksesori HP/PC/node) beserta alasan singkat jika ingin diselipkan"
 }`;
   }

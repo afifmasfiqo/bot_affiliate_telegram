@@ -129,10 +129,11 @@ async function callGeminiForJson({ apiKey, models, systemPrompt, userPrompt }) {
           fallbackWarn = `Output AI belum berbentuk JSON rapi (${diag}), ditampilkan sebagai teks mentah.`;
         }
 
-        lastStatus = 502;
+       lastStatus = 502;
         lastError = `Respons kosong atau JSON tidak valid (${diag})`;
         lastModel = model;
-
+        errorTrail.push(`${model} (coba ${attempt + 1}, 502): Respons kosong/JSON tidak valid [${diag}]`);
+        
         if (attempt < maxAttempts - 1) {
           await new Promise((r) => setTimeout(r, 800));
           continue;

@@ -208,9 +208,10 @@ async function callGeminiWithRetry({ apiKey, models, systemPrompt, userPrompt })
           return { ok: true, data, modelUsed: model };
         }
 
-        const apiMsg = data?.error?.message || `HTTP ${res.status}`;
+       const apiMsg = data?.error?.message || `HTTP ${res.status}`;
         lastStatus = res.status;
         lastError = apiMsg;
+        errorTrail.push(`${model} (${res.status})`);
 
         const isTemporary = [500, 502, 503, 504].includes(res.status);
         const isQuota = res.status === 429;
@@ -223,7 +224,7 @@ async function callGeminiWithRetry({ apiKey, models, systemPrompt, userPrompt })
           break;
         }
 
-        return { ok: false, status: res.status, error: apiMsg, modelUsed: model };
+        return { ok: false, status: res.status, error: apiMsg, modelUsed: model, errorTrail };
       } catch (err) {
         lastStatus = 504;
         lastError = err?.name === 'AbortError' ? 'timeout (>14 dtk)' : (err?.message || 'gagal fetch Gemini');

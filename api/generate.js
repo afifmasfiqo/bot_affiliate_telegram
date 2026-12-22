@@ -226,8 +226,9 @@ Aturan wajib:
 3. Hindari kalimat testimoni palsu dari presenter AI (gunakan sudut rekomendasi/informasi produk).
 4. Semua prompt video Gemini AI wajib dalam Bahasa Inggris, rasio 9:16 vertical, 4K photorealistic, pencahayaan natural, dan memuat larangan: no watermark, no logos, no floating text, no distorted text. Jika produk bertutup/berkemasan, kunci posisi tutup agar tetap diam dan tertutup rapat supaya tidak muncul bug tutup bergerak sendiri.
 5. Maksimal 2 klip Gemini AI (pembuka & transisi/detail). Di catatan_rakit, arahkan agar sisa durasi diisi foto asli produk Shopee di CapCut supaya teks label 100% akurat dan export 100% bersih tanpa watermark untuk FB Pro.
-6. caption_shopee WAJIB maksimal 140 karakter (termasuk spasi, emoji, tagar) dan mengajak klik keranjang oranye.`;
-
+6. caption_shopee WAJIB maksimal 140 karakter (termasuk spasi, emoji, tagar) dan mengajak klik keranjang oranye.
+7. Pada caption_fb_ig dan komentar_pin_fb, JANGAN menulis kata "link resmi" atau mengklaim toko resmi/Official Store kecuali tertulis jelas oleh pengguna; gunakan frasa "link produk" atau "link Shopee".`;
+    
     userPrompt = `Buatkan paket konten Shopee Affiliate dengan detail berikut:
 - Produk & keunggulan: ${input}
 - Harga/promo: ${pricePromo || '(tidak dicantumkan — jangan mengarang angka harga)'}

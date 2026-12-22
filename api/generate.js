@@ -38,6 +38,7 @@ async function callGeminiForJson({ apiKey, models, systemPrompt, userPrompt }) {
   let lastModel = models[0] || '';
   let fallbackRaw = '';
   let fallbackWarn = '';
+  const errorTrail = [];
 
   for (let mIdx = 0; mIdx < models.length; mIdx++) {
     const model = models[mIdx];

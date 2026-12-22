@@ -332,32 +332,36 @@ Gunakan struktur JSON persis seperti ini:
 
   const aiResult = await callGeminiForJson({ apiKey, models, systemPrompt, userPrompt });
 
-  if (!aiResult.ok) {
+ if (!aiResult.ok) {
+    const trailText = Array.isArray(aiResult.errorTrail) && aiResult.errorTrail.length > 0
+      ? `\n\nDetail per model:\n- ${aiResult.errorTrail.join('\n- ')}`
+      : `\n\nDetail: ${aiResult.error}`;
+
     if (aiResult.status === 429) {
       return res.status(429).json({
-        error: `Batas permintaan Gemini tercapai (429) pada model "${aiResult.modelUsed}". Tunggu 30–60 detik lalu coba lagi. Detail: ${aiResult.error}`
+        error: `Batas permintaan Gemini tercapai (429) pada model "${aiResult.modelUsed}". Tunggu 30–60 detik lalu coba lagi.${trailText}`
       });
     }
     if (aiResult.status === 400 || aiResult.status === 404) {
       return res.status(aiResult.status).json({
-        error: `Gagal memanggil model "${aiResult.modelUsed}". Cek kembali GEMINI_API_KEY, GEMINI_MODEL, dan GEMINI_FALLBACK_MODEL di Vercel. Detail: ${aiResult.error}`
+        error: `Gagal memanggil model "${aiResult.modelUsed}". Cek kembali GEMINI_API_KEY, GEMINI_MODEL, dan GEMINI_FALLBACK_MODEL di Vercel.${trailText}`
       });
     }
     if (aiResult.status === 502) {
       return res.status(502).json({
-        error: `Gemini belum menghasilkan JSON lengkap (${aiResult.error}). Coba ringkas input atau ulangi beberapa saat lagi.`
+        error: `Gemini belum menghasilkan JSON lengkap pada model "${aiResult.modelUsed}". Coba ringkas input atau ulangi beberapa saat lagi.${trailText}`
       });
     }
     if (aiResult.status === 503 || aiResult.status === 504) {
       return res.status(aiResult.status).json({
-        error: `Server Gemini sedang sibuk / timeout (${aiResult.status}). Tunggu sebentar lalu coba lagi. Detail: ${aiResult.error}`
+        error: `Server Gemini sedang sibuk / timeout (${aiResult.status}) pada model "${aiResult.modelUsed}". Tunggu sebentar lalu coba lagi.${trailText}`
       });
     }
     return res.status(aiResult.status).json({
-      error: `Error Gemini (${aiResult.status}): ${aiResult.error}`
+      error: `Error Gemini (${aiResult.status}) pada model "${aiResult.modelUsed}".${trailText}`
     });
   }
-
+  
   if (aiResult.raw) {
     return res.status(200).json({
       ok: true,

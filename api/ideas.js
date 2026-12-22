@@ -25,7 +25,7 @@ function stripTags(str) {
 }
 
 function extractTag(xmlBlock, tagName) {
-  const re = new RegExp(`<${tagName}[^>]*>([\\s\\S]*?)</${tagName}>`, 'i');
+  const re = new RegExp(`<${tagName}(?:\\s[^>]*?(?<!/))?>([\\s\\S]*?)</${tagName}>`, 'i');
   const match = xmlBlock.match(re);
   return match ? match[1] : '';
 }
@@ -52,7 +52,9 @@ function parseFeedItems(xml, sourceLabel, maxItems = 4) {
     if (items.length >= maxItems) break;
     const title = stripTags(extractTag(block, 'title'));
     const link = extractLink(block);
-    const pubDate = stripTags(extractTag(block, 'pubDate') || extractTag(block, 'updated') || extractTag(block, 'published'));
+    const pubDate = stripTags(
+      extractTag(block, 'pubDate') || extractTag(block, 'updated') || extractTag(block, 'published')
+    );
     const desc = stripTags(
       extractTag(block, 'description') || extractTag(block, 'summary') || extractTag(block, 'content')
     ).slice(0, 220);
@@ -66,7 +68,7 @@ function parseFeedItems(xml, sourceLabel, maxItems = 4) {
 
 async function fetchRss(url, sourceLabel, maxItems) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6500);
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
@@ -96,12 +98,145 @@ async function fetchRss(url, sourceLabel, maxItems) {
     return { items, diag: `${sourceLabel}: OK (${items.length} item)` };
   } catch (err) {
     const reason = err?.name === 'AbortError'
-      ? 'timeout (>6,5 dtk)'
+      ? 'timeout (>5 dtk)'
       : `${err?.name || 'Error'}: ${err?.message || 'gagal fetch'}`;
     return { items: [], diag: `${sourceLabel}: ${reason}` };
   } finally {
     clearTimeout(timeout);
   }
+}
+
+function buildRawRssFallback(items) {
+  const picked = [];
+  const usedIdx = new Set();
+  const seenSources = new Set();
+
+  // Utamakan 1 berita terbaru dari tiap sumber agar variatif
+  for (let i = 0; i < items.length && picked.length < 3; i++) {
+    const src = items[i].sourceLabel;
+    if (!seenSources.has(src)) {
+      seenSources.add(src);
+      usedIdx.add(i);
+      picked.push(items[i]);
+    }
+  }
+
+  // Lengkapi hingga 3 item jika sumber yang aktif kurang dari 3
+  for (let i = 0; i < items.length && picked.length < 3; i++) {
+    if (!usedIdx.has(i)) {
+      picked.push(items[i]);
+    }
+  }
+
+  return picked.map((it) => {
+    const isOfficial = it.sourceLabel === 'Blog Resmi Pi';
+    const meta = [it.pubDate, it.desc].filter(Boolean).join(' — ');
+    return {
+      judul: it.title,
+      kategori: isOfficial ? 'Resmi' : 'Berita',
+      alasan: meta || `Berita terbaru dari ${it.sourceLabel}.`,
+      sudut_konten: isOfficial ? 'edukasi' : 'cek_fakta',
+      ringkasan_bahan: `${it.title}${it.desc ? `\n${it.desc}` : ''}`,
+      sumber_label: it.sourceLabel,
+      sumber_link: it.link || ''
+    };
+  });
+}
+
+function extractJsonObject(rawText) {
+  const cleaned = String(rawText || '')
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  if (!cleaned) {
+    return { ok: false, reason: 'respons teks kosong' };
+  }
+
+  try {
+    return { ok: true, value: JSON.parse(cleaned) };
+  } catch (err) {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try {
+        return { ok: true, value: JSON.parse(cleaned.slice(start, end + 1)) };
+      } catch (err2) {
+        return { ok: false, reason: err2.message };
+      }
+    }
+    return { ok: false, reason: err.message };
+  }
+}
+
+async function callGeminiWithRetry({ apiKey, models, systemPrompt, userPrompt }) {
+  let lastStatus = 500;
+  let lastError = 'Tidak diketahui';
+
+  for (let mIdx = 0; mIdx < models.length; mIdx++) {
+    const model = models[mIdx];
+    const hasNextModel = mIdx < models.length - 1;
+    const maxAttempts = hasNextModel ? 1 : 2;
+    const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(model)}:generateContent`;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 14000);
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig: {
+              temperature: 0.5,
+              maxOutputTokens: 8192,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          return { ok: true, data, modelUsed: model };
+        }
+
+        const apiMsg = data?.error?.message || `HTTP ${res.status}`;
+        lastStatus = res.status;
+        lastError = apiMsg;
+
+        const isTemporary = [500, 502, 503, 504].includes(res.status);
+        const isQuota = res.status === 429;
+
+        if (isTemporary && attempt < maxAttempts - 1) {
+          await new Promise((r) => setTimeout(r, 1000));
+          continue;
+        }
+        if (hasNextModel && (isTemporary || isQuota || res.status === 404)) {
+          break;
+        }
+
+        return { ok: false, status: res.status, error: apiMsg, modelUsed: model };
+      } catch (err) {
+        lastStatus = 504;
+        lastError = err?.name === 'AbortError' ? 'timeout (>14 dtk)' : (err?.message || 'gagal fetch Gemini');
+        if (attempt < maxAttempts - 1) {
+          await new Promise((r) => setTimeout(r, 800));
+          continue;
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+  }
+
+  return { ok: false, status: lastStatus, error: lastError };
 }
 
 export default async function handler(req, res) {
@@ -113,16 +248,18 @@ export default async function handler(req, res) {
   }
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const model = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
+  const primaryModel = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
+  const fallbackModel = (process.env.GEMINI_FALLBACK_MODEL || '').trim().replace(/^models\//, '');
+  const models = [...new Set([primaryModel, fallbackModel].filter(Boolean))];
 
-  if (!apiKey || !model) {
+  if (!apiKey || models.length === 0) {
     return res.status(500).json({ error: 'GEMINI_API_KEY atau GEMINI_MODEL belum dipasang di Vercel.' });
   }
 
   const feeds = [
-    { url: 'https://minepi.com/blog/feed/', label: 'Blog Resmi Pi', max: 4 },
-    { url: 'https://news.google.com/rss/search?q=Pi+Network&hl=id&gl=ID&ceid=ID:id', label: 'Google News ID', max: 4 },
-    { url: 'https://news.google.com/rss/search?q=Pi+Network&hl=en-US&gl=US&ceid=US:en', label: 'Google News Global', max: 4 }
+    { url: '[https://minepi.com/blog/feed/](https://minepi.com/blog/feed/)', label: 'Blog Resmi Pi', max: 4 },
+    { url: '[https://news.google.com/rss/search?q=Pi+Network&hl=id&gl=ID&ceid=ID:id](https://news.google.com/rss/search?q=Pi+Network&hl=id&gl=ID&ceid=ID:id)', label: 'Google News ID', max: 4 },
+    { url: '[https://news.google.com/rss/search?q=Pi+Network&hl=en-US&gl=US&ceid=US:en](https://news.google.com/rss/search?q=Pi+Network&hl=en-US&gl=US&ceid=US:en)', label: 'Google News Global', max: 4 }
   ];
 
   const settled = await Promise.allSettled(
@@ -158,6 +295,7 @@ export default async function handler(req, res) {
   }
 
   const allowedLinks = new Set(items.map((i) => i.link).filter(Boolean));
+  const allowedAngles = new Set(['cek_fakta', 'edukasi', 'tutorial']);
   const listText = items
     .slice(0, 12)
     .map((it, idx) => `${idx + 1}. [${it.sourceLabel}] ${it.title}${it.pubDate ? ` (${it.pubDate})` : ''}\n   Ringkasan: ${it.desc || '-'}\n   Link: ${it.link || '-'}`)
@@ -186,64 +324,69 @@ Aturan wajib:
   ]
 }`;
 
-  try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const geminiRes = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.5,
-          maxOutputTokens: 2048,
-          responseMimeType: 'application/json'
-        }
-      })
-    });
+  const aiResult = await callGeminiWithRetry({ apiKey, models, systemPrompt, userPrompt });
 
-    const data = await geminiRes.json().catch(() => ({}));
-    if (!geminiRes.ok) {
-      const apiMsg = data?.error?.message || `HTTP ${geminiRes.status}`;
-      return res.status(geminiRes.status).json({
-        error: `Gagal meracik ide (${geminiRes.status}): ${apiMsg}`
+  if (!aiResult.ok) {
+    res.setHeader('Cache-Control', 'no-store');
+    if ([429, 500, 502, 503, 504].includes(aiResult.status)) {
+      return res.status(200).json({
+        ok: true,
+        ringkasan_sumber: `Gemini sedang sibuk (${aiResult.status}) — menampilkan 3 judul RSS terbaru langsung (${items.length} berita terpindai). Coba lagi sebentar untuk kurasi AI:`,
+        ide: buildRawRssFallback(items)
       });
     }
+    return res.status(aiResult.status).json({
+      error: `Gagal meracik ide (${aiResult.status}): ${aiResult.error}`
+    });
+  }
 
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const rawText = parts
-      .filter((p) => !p.thought && typeof p.text === 'string')
-      .map((p) => p.text)
-      .join('')
-      .trim()
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/\s*```$/i, '')
-      .trim();
+  const candidate = aiResult.data?.candidates?.[0];
+  const parts = candidate?.content?.parts || [];
+  const rawText = parts
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text)
+    .join('')
+    .trim();
+  const finishReason = candidate?.finishReason || aiResult.data?.promptFeedback?.blockReason || 'UNKNOWN';
+  const thoughtsTokens = aiResult.data?.usageMetadata?.thoughtsTokenCount;
+  const extracted = extractJsonObject(rawText);
 
-    const parsed = JSON.parse(rawText);
-    const curated = Array.isArray(parsed.ide)
-      ? parsed.ide.slice(0, 3).map((item) => ({
-          ...item,
-          sumber_link: allowedLinks.has(item.sumber_link) ? item.sumber_link : ''
-        }))
-      : [];
-
-    if (req.method === 'GET') {
-      res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=900');
-    }
+  if (!extracted.ok || !Array.isArray(extracted.value?.ide) || extracted.value.ide.length === 0) {
+    res.setHeader('Cache-Control', 'no-store');
+    const detail = [
+      `finish=${finishReason}`,
+      `panjang=${rawText.length}`,
+      typeof thoughtsTokens === 'number' ? `thoughtTokens=${thoughtsTokens}` : null,
+      extracted.ok ? 'ide=kosong' : `parse=${extracted.reason}`
+    ].filter(Boolean).join(', ');
 
     return res.status(200).json({
       ok: true,
-      ringkasan_sumber: parsed.ringkasan_sumber || `${items.length} judul berhasil dipindai`,
-      ide: curated
-    });
-  } catch (err) {
-    return res.status(500).json({
-      error: `Gagal memproses radar ide: ${err?.message || 'Format respons tidak sesuai.'}`
+      ringkasan_sumber: `Respons ${aiResult.modelUsed} belum bisa dirangkai jadi JSON (${detail}) — menampilkan 3 judul RSS terbaru langsung:`,
+      ide: buildRawRssFallback(items)
     });
   }
+
+  const curated = extracted.value.ide.slice(0, 3).map((item) => {
+    const rawAngle = String(item?.sudut_konten || '').trim();
+    return {
+      judul: String(item?.judul || 'Ide Pi Network'),
+      kategori: String(item?.kategori || 'Berita'),
+      alasan: String(item?.alasan || ''),
+      sudut_konten: allowedAngles.has(rawAngle) ? rawAngle : 'edukasi',
+      ringkasan_bahan: String(item?.ringkasan_bahan || item?.judul || ''),
+      sumber_label: String(item?.sumber_label || ''),
+      sumber_link: allowedLinks.has(item?.sumber_link) ? item.sumber_link : ''
+    };
+  });
+
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=900');
+  }
+
+  return res.status(200).json({
+    ok: true,
+    ringkasan_sumber: extracted.value.ringkasan_sumber || `${items.length} judul berhasil dipindai (${aiResult.modelUsed})`,
+    ide: curated
+  });
 }

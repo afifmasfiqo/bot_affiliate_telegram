@@ -171,8 +171,9 @@ function extractJsonObject(rawText) {
 }
 
 async function callGeminiWithRetry({ apiKey, models, systemPrompt, userPrompt }) {
-  let lastStatus = 500;
+ let lastStatus = 500;
   let lastError = 'Tidak diketahui';
+  const errorTrail = [];
 
   for (let mIdx = 0; mIdx < models.length; mIdx++) {
     const model = models[mIdx];

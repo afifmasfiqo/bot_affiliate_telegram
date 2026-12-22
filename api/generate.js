@@ -163,7 +163,7 @@ async function callGeminiForJson({ apiKey, models, systemPrompt, userPrompt }) {
     return { ok: true, raw: fallbackRaw, warning: fallbackWarn, modelUsed: lastModel };
   }
 
-  return { ok: false, status: lastStatus, error: lastError, modelUsed: lastModel };
+ return { ok: false, status: lastStatus, error: lastError, modelUsed: lastModel, errorTrail };
 }
 
 export default async function handler(req, res) {

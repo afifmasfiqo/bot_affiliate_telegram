@@ -1,73 +1,239 @@
-import fetch from 'node-fetch';
-
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
   }
 
-  const { prompt, affiliateLink } = req.body;
-  const apiKey = process.env.OPENAI_API_KEY;
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Metode harus POST.' });
+  }
+
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const model = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
 
   if (!apiKey) {
-    return res.status(500).json({ error: 'OPENAI_API_KEY belum dipasang di Settings Vercel!' });
+    return res.status(500).json({ error: 'GEMINI_API_KEY belum dipasang di Vercel Environment Variables.' });
+  }
+  if (!model) {
+    return res.status(500).json({ error: 'GEMINI_MODEL belum dipasang di Vercel Environment Variables.' });
   }
 
-  if (!prompt) {
-    return res.status(400).json({ error: 'Detail produk tidak boleh kosong!' });
+  let body;
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  } catch {
+    return res.status(400).json({ error: 'Format data permintaan tidak valid.' });
   }
 
-  const userLink = affiliateLink || 'https://s.shopee.co.id/AKcHInhVra';
+  const mode = body.mode === 'pi' ? 'pi' : 'shopee';
+  const input = String(body.input || '').trim().slice(0, 6000);
+
+  if (!input) {
+    return res.status(400).json({
+      error: mode === 'pi'
+        ? 'Tempel teks berita, postingan, atau pilih ide Pi Network terlebih dahulu.'
+        : 'Isi detail produk & keunggulannya terlebih dahulu.'
+    });
+  }
+
+  let systemPrompt = '';
+  let userPrompt = '';
+
+  if (mode === 'shopee') {
+    const pricePromo = String(body.pricePromo || '').trim().slice(0, 200);
+    const affiliateLink = String(body.affiliateLink || '').trim().slice(0, 500);
+    const duration = body.duration === '20' ? '20' : '60';
+    const toneMap = {
+      review: 'Santai, natural, jujur seperti rekomendasi kreator harian (hindari klaim testimoni pribadi palsu seperti "rahasia kulit aku").',
+      promo: 'Cepat, persuasif, fokus promo dan alasan segera cek keranjang oranye tanpa terdengar berlebihan.',
+      edukasi: 'Masalah -> solusi -> penjelasan manfaat singkat -> ajakan cek produk.'
+    };
+    const toneText = toneMap[body.tone] || toneMap.review;
+
+    const segmentInstruction = duration === '20'
+      ? 'Buat TEPAT 2 segmen (Shot 1: 00:00-00:10 presenter/hook; Shot 2: 00:10-00:20 detail & manfaat produk).'
+      : 'Buat TEPAT 6 segmen berdurasi masing-masing ~10 detik (00:00-00:10 Hook, 00:10-00:20 Masalah, 00:20-00:30 Kenalkan Produk, 00:30-00:40 Keunggulan/Detail, 00:40-00:50 Cocok untuk Siapa/Perbandingan, 00:50-01:00 CTA).';
+
+    systemPrompt = `Kamu adalah asisten produksi konten video vertikal (9:16) Shopee Affiliate & FB Pro berbahasa Indonesia.
+Aturan wajib:
+1. Jawab HANYA dalam format JSON valid sesuai skema yang diminta, tanpa teks tambahan di luar JSON.
+2. Jangan mengarang angka harga, diskon, izin BPOM, klaim medis, atau spesifikasi yang tidak ditulis pengguna.
+3. Hindari kalimat testimoni palsu dari presenter AI (gunakan sudut rekomendasi/informasi produk).
+4. Semua prompt video Gemini AI wajib dalam Bahasa Inggris, rasio 9:16 vertical, 4K photorealistic, pencahayaan natural, dan memuat larangan: no watermark, no logos, no floating text, no distorted text. Jika produk bertutup/berkemasan, kunci posisi tutup agar tetap diam dan tertutup rapat supaya tidak muncul bug tutup bergerak sendiri.
+5. Maksimal 2 klip Gemini AI (pembuka & transisi/detail). Di catatan_rakit, arahkan agar sisa durasi diisi foto asli produk Shopee di CapCut supaya teks label 100% akurat dan export 100% bersih tanpa watermark untuk FB Pro.
+6. caption_shopee WAJIB maksimal 140 karakter (termasuk spasi, emoji, tagar) dan mengajak klik keranjang oranye.`;
+
+    userPrompt = `Buatkan paket konten Shopee Affiliate dengan detail berikut:
+- Produk & keunggulan: ${input}
+- Harga/promo: ${pricePromo || '(tidak dicantumkan — jangan mengarang angka harga)'}
+- Link afiliasi: ${affiliateLink || '(belum diisi — tulis placeholder [tempel link afiliasi] di komentar pin)'}
+- Target durasi: ${duration === '20' ? '2-Shot Singkat (~20 detik)' : '1 Menit (60 detik)'}. ${segmentInstruction}
+- Gaya bahasa: ${toneText}
+
+Gunakan struktur JSON persis seperti ini:
+{
+  "hook_layar": "teks hook singkat 3 detik pertama untuk ditampilkan di layar",
+  "catatan_rakit": "panduan singkat gabung klip Gemini AI + foto asli produk di CapCut dan pengingat export bersih tanpa watermark untuk FB Pro",
+  "segmen_video": [
+    {
+      "waktu": "00:00 - 00:10",
+      "bagian": "Hook",
+      "visual": "arahan visual singkat (sebutkan pakai Klip Gemini AI atau Foto Asli Produk)",
+      "vo": "kalimat voice-over natural Bahasa Indonesia"
+    }
+  ],
+  "vo_lengkap": "gabungan seluruh naskah voice-over mengalir siap tempel ke TTS/CapCut",
+  "prompt_gemini": [
+    {
+      "judul": "Klip 1 - Pembuka (9:16, 8-10 dtk)",
+      "prompt": "detailed English prompt for Gemini video generation"
+    },
+    {
+      "judul": "Klip 2 - Detail/Transisi (9:16, 8-10 dtk)",
+      "prompt": "detailed English prompt for Gemini video generation"
+    }
+  ],
+  "caption_shopee": "maksimal 140 karakter dengan emoji secukupnya, tagar singkat, dan CTA keranjang oranye",
+  "caption_fb_ig": "caption lengkap menarik untuk Facebook Reels & Instagram Reels, ajakan komentar 'Ketik LINK', dan tepat 5 tagar global",
+  "komentar_pin_fb": "teks pendek siap pin di komentar pertama FB Reels berisi tautan afiliasi"
+}`;
+  } else {
+    const duration = body.duration === '30' ? '30' : '60';
+    const angleMap = {
+      cek_fakta: 'Cek Fakta vs Rumor — netral, kritis, pisahkan dengan jelas fakta yang tertulis vs rumor yang belum terbukti.',
+      edukasi: 'Update & Edukasi — jelas, informatif, mudah dipahami pemula komunitas Pi Network.',
+      tutorial: 'Tutorial Praktis / dApp / Pi Node — runtut langkah demi langkah tanpa istilah rumit.'
+    };
+    const angleText = angleMap[body.angle] || angleMap.cek_fakta;
+
+    const segmentInstruction = duration === '30'
+      ? 'Buat TEPAT 3 segmen berdurasi masing-masing ~10 detik (00:00-00:10 Hook, 00:10-00:20 Inti/Fakta, 00:20-00:30 Kesimpulan & CTA).'
+      : 'Buat TEPAT 6 segmen berdurasi masing-masing ~10 detik (00:00-00:10 Hook, 00:10-00:20 Konteks Berita/Rumor, 00:20-00:30 Fakta Terkonfirmasi, 00:30-00:40 Hal yang Perlu Diwaspadai, 00:40-00:50 Dampak/Tips Praktis, 00:50-01:00 CTA Diskusi).';
+
+    systemPrompt = `Kamu adalah asisten konten edukasi & berita Web3 (Pi Network) untuk FB Pro, Reels, dan video pendek vertikal.
+Aturan wajib:
+1. Jawab HANYA dalam format JSON valid sesuai skema yang diminta, tanpa teks tambahan di luar JSON.
+2. Bersikap jujur dan netral: bedakan fakta resmi/data nyata dari bahan input vs rumor/spekulasi komunitas. Jangan pernah menjanjikan harga pasti, keuntungan finansial, atau membenarkan rumor tanpa bukti resmi.
+3. Hindari klaim menyesatkan yang berisiko melanggar kebijakan monetisasi FB Pro.
+4. Prompt video Gemini AI wajib dalam Bahasa Inggris, rasio 9:16 vertical, 4K photorealistic, dan memuat: no watermark, no logos, no floating gibberish text.
+5. srt_draf harus berformat SRT standar yang valid dan sinkron dengan durasi segmen_video (format waktu: 00:00:00,000 --> 00:00:10,000).
+6. deskripsi_bilingual berisi ringkasan Bahasa Indonesia dan Bahasa Inggris diikuti TEPAT 5 tagar global.`;
+
+    userPrompt = `Buatkan paket konten video Pi Network dari bahan berikut:
+- Bahan / teks sumber: ${input}
+- Sudut pandang: ${angleText}
+- Target durasi: ${duration === '30' ? 'Singkat (~30 detik)' : '1 Menit (60 detik)'}. ${segmentInstruction}
+
+Gunakan struktur JSON persis seperti ini:
+{
+  "filter_fakta": {
+    "status": "Resmi | Perlu Verifikasi | Rumor Komunitas | Edukasi Umum",
+    "fakta_inti": "hal yang memang jelas tertulis atau bersifat edukasi dasar dari bahan input",
+    "yang_perlu_hati_hati": "poin rumor, asumsi, atau klaim yang belum terverifikasi/tidak boleh dijanjikan"
+  },
+  "hook_layar": "teks hook singkat 3 detik pertama untuk ditampilkan di layar",
+  "segmen_video": [
+    {
+      "waktu": "00:00 - 00:10",
+      "bagian": "Hook",
+      "visual": "arahan visual (klip Gemini AI / screenshot / rekaman layar)",
+      "vo": "kalimat voice-over Bahasa Indonesia natural"
+    }
+  ],
+  "vo_lengkap": "gabungan naskah voice-over utuh siap tempel ke TTS/CapCut",
+  "srt_draf": "1\\n00:00:00,000 --> 00:00:10,000\\nBaris subtitle...\\n\\n2\\n...",
+  "prompt_gemini": [
+    {
+      "judul": "Klip 1 - Pembuka / B-Roll (9:16, 8-10 dtk)",
+      "prompt": "detailed English prompt for Gemini video generation"
+    }
+  ],
+  "deskripsi_bilingual": "Paragraf Indonesia singkat + Paragraf Inggris singkat + tepat 5 tagar global",
+  "pinned_disclaimer": "Teks komentar pin bilingual (bukan nasihat keuangan & pengingat cek sumber resmi)",
+  "ide_shopee_relevan": "1 saran produk Shopee Affiliate relevan (misalnya aksesori HP/PC/node) beserta alasan singkat jika ingin diselipkan"
+}`;
+  }
 
   try {
-    const aiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+    const geminiRes = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey.trim()}`
+        'x-goog-api-key': apiKey
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: [
-          { 
-            role: 'system', 
-            content: `Kamu adalah Master Affiliate Agent untuk Shopee Video dan Facebook Reels. Buatkan paket promosi lengkap:
-
-🎯 **HOOK (3 DETIK PERTAMA)**
-(Kalimat penarik perhatian yang kuat)
-
-⏱️ **SKRIP VIDEO & ADEGAN (15-20 DETIK)**
-- [00:00 - 00:03] HOOK: (Naskah suara + Adegan visual)
-- [00:03 - 00:12] PROBLEM & SOLUTION: (Keunggulan produk + Adegan visual)
-- [00:12 - 00:20] CALL TO ACTION: (Ajakan beli)
-
-📝 **CAPTION SIAP COPAS**
-(Teks deskripsi penjualan + Emoji)
-
-🏷️ **TAGAR RELEVAN**
-(#Hashtag1 #Hashtag2 #Hashtag3)
-
-📌 **INSTRUKSI PENEMPATAN LINK AFILIASI**
-- Shopee Video: Pasang link di **Keranjang Kuning** (${userLink})
-- FB Reels / TikTok: Sematkan link di **Kolom Komentar Teratas** (${userLink})` 
-          },
-          { role: 'user', content: `Produk: ${prompt}\nLink Afiliasi: ${userLink}` }
-        ]
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: userPrompt }]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 4096,
+          responseMimeType: 'application/json'
+        }
       })
     });
 
-    const aiData = await aiResponse.json();
+    const data = await geminiRes.json().catch(() => ({}));
 
-    if (!aiResponse.ok) {
-      return res.status(aiResponse.status).json({ 
-        error: `OpenAI Error (${aiResponse.status}): ${aiData.error?.message || 'Gagal merespon'}` 
+    if (!geminiRes.ok) {
+      const apiMsg = data?.error?.message || `HTTP ${geminiRes.status}`;
+      if (geminiRes.status === 429) {
+        return res.status(429).json({
+          error: `Batas permintaan Gemini tercapai (429). Tunggu 30–60 detik lalu coba lagi. Detail: ${apiMsg}`
+        });
+      }
+      if (geminiRes.status === 400 || geminiRes.status === 404) {
+        return res.status(geminiRes.status).json({
+          error: `Gagal memanggil model "${model}". Cek kembali GEMINI_API_KEY dan GEMINI_MODEL di Vercel. Detail: ${apiMsg}`
+        });
+      }
+      return res.status(geminiRes.status).json({
+        error: `Error Gemini (${geminiRes.status}): ${apiMsg}`
       });
     }
 
-    const replyText = aiData.choices?.[0]?.message?.content || 'Gagal memproses naskah.';
-    return res.status(200).json({ result: replyText });
+    const candidate = data?.candidates?.[0];
+    const parts = candidate?.content?.parts || [];
+    const rawText = parts
+      .filter((p) => !p.thought && typeof p.text === 'string')
+      .map((p) => p.text)
+      .join('')
+      .trim();
 
-  } catch (error) {
-    console.error('API Error:', error);
-    return res.status(500).json({ error: `Server Error Internal: ${error.message}` });
+    if (!rawText) {
+      const reason = data?.promptFeedback?.blockReason || candidate?.finishReason || 'respons kosong';
+      return res.status(502).json({
+        error: `Gemini tidak menghasilkan teks (${reason}). Coba ubah atau ringkas bahan inputnya.`
+      });
+    }
+
+    const cleaned = rawText
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+
+    try {
+      const parsed = JSON.parse(cleaned);
+      return res.status(200).json({ ok: true, mode, result: parsed });
+    } catch {
+      return res.status(200).json({
+        ok: true,
+        mode,
+        raw: rawText,
+        warning: 'Output AI tidak berbentuk JSON rapi, ditampilkan sebagai teks mentah.'
+      });
+    }
+  } catch (err) {
+    return res.status(500).json({
+      error: `Terjadi kesalahan server: ${err?.message || 'Tidak diketahui'}`
+    });
   }
 }

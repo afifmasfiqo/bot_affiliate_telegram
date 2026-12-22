@@ -280,10 +280,12 @@ Aturan wajib:
 1. Jawab HANYA dalam format JSON valid sesuai skema yang diminta, tanpa teks tambahan di luar JSON.
 2. Bersikap jujur dan netral: bedakan fakta resmi/data nyata dari bahan input vs rumor/spekulasi komunitas. Jangan pernah menjanjikan harga pasti, keuntungan finansial, atau membenarkan rumor tanpa bukti resmi.
 3. Hindari klaim menyesatkan yang berisiko melanggar kebijakan monetisasi FB Pro.
-4. Prompt video Gemini AI wajib dalam Bahasa Inggris, rasio 9:16 vertical, 4K photorealistic, dan memuat: no watermark, no logos, no floating gibberish text.
-5. srt_draf harus berformat SRT standar yang valid dan sinkron dengan durasi segmen_video (format waktu: 00:00:00,000 --> 00:00:10,000).
-6. deskripsi_bilingual berisi ringkasan Bahasa Indonesia dan Bahasa Inggris diikuti TEPAT 5 tagar global.`;
-
+4. Batasi prompt_gemini MAKSIMAL 2 klip video AI saja (Klip 1 Pembuka/Hook & Klip 2 B-Roll/Penutup) agar pas dengan kuota harian Gemini 2 video/hari. Wajib Bahasa Inggris, rasio 9:16 vertical, 4K photorealistic, spesifik sesuai topik bahan input (hindari visual abstrak generik yang mirip-mirip), dan memuat: no watermark, no logos, no floating gibberish text.
+5. Pada segmen_video, gunakan "Klip Gemini AI" hanya untuk 2 segmen tersebut; segmen sisanya arahkan ke "Screenshot sumber asli / rekaman layar / gambar statis 9:16 + efek zoom/pan di CapCut" agar video tetap kredibel dan aman dari penalti konten AI berlebihan di FB Pro.
+6. srt_draf harus berformat SRT standar yang valid dan sinkron dengan durasi segmen_video (format waktu: 00:00:00,000 --> 00:00:10,000).
+7. deskripsi_bilingual berisi ringkasan Bahasa Indonesia dan Bahasa Inggris diikuti TEPAT 5 tagar global.
+8. pinned_disclaimer WAJIB bilingual (1–2 kalimat Bahasa Indonesia + terjemahan Bahasa Inggris).`;
+    
     userPrompt = `Buatkan paket konten video Pi Network dari bahan berikut:
 - Bahan / teks sumber: ${input}
 - Sudut pandang: ${angleText}

@@ -261,7 +261,7 @@ Gunakan struktur JSON persis seperti ini:
   ],
   "caption_shopee": "maksimal 140 karakter dengan emoji secukupnya, tagar singkat, dan CTA keranjang oranye",
   "caption_fb_ig": "caption lengkap menarik untuk Facebook Reels & Instagram Reels, ajakan komentar 'Ketik LINK', dan tepat 5 tagar global",
-  "komentar_pin_fb": "teks pendek siap pin di komentar pertama FB Reels berisi tautan afiliasi"
+ "komentar_pin_fb": "teks pendek siap pin di komentar pertama FB Reels berisi tautan afiliasi (pakai frasa 'link produk' atau 'link Shopee', jangan tulis 'link resmi')"
 }`;
   } else {
     const duration = body.duration === '30' ? '30' : '60';

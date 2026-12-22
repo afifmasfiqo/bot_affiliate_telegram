@@ -1,96 +1,957 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Master Affiliate Content Generator</title>
-    <style>
-        * { box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 15px; max-width: 650px; margin: auto; background: #f0f2f5; color: #1c1e21; }
-        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-        h2 { margin-top: 0; color: #0070f3; font-size: 20px; text-align: center; }
-        p.subtitle { text-align: center; color: #65676b; font-size: 13px; margin-bottom: 16px; }
-        label { font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block; }
-        input[type="text"], textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccd0d5; font-size: 14px; margin-bottom: 12px; outline: none; }
-        textarea { height: 90px; resize: vertical; }
-        input:focus, textarea:focus { border-color: #0070f3; }
-        button { width: 100%; padding: 14px; background: #0070f3; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
-        button:hover { background: #0051a8; }
-        button:disabled { background: #bcc0c4; cursor: not-allowed; }
-        #output-box { margin-top: 20px; display: none; }
-        .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .copy-btn { background: #42b72a; color: white; border: none; padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
-        .copy-btn:hover { background: #36a420; }
-        pre { white-space: pre-wrap; word-wrap: break-word; background: #f7f8fa; padding: 14px; border-radius: 8px; border: 1px solid #e4e6eb; font-size: 13.5px; line-height: 1.5; margin: 0; font-family: inherit; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assisten Content Studio</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --shopee: #2563eb;
+      --shopee-dark: #1d4ed8;
+      --pi: #6d28d9;
+      --pi-dark: #5b21b6;
+      --ok: #16a34a;
+      --warn: #b45309;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 14px 12px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      text-align: center;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 4px 0 14px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: #334155;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active-shopee {
+      background: var(--shopee);
+      color: #fff;
+    }
+
+    .tab-btn.active-pi {
+      background: var(--pi);
+      color: #fff;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #1e293b;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--shopee);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 420px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    .tip-box {
+      font-size: 12px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      margin-bottom: 12px;
+    }
+
+    .tip-box.pi-tip {
+      background: #f5f3ff;
+      color: #5b21b6;
+      border-color: #ddd6fe;
+    }
+
+    .radar-box {
+      border: 1px dashed #c4b5fd;
+      background: #faf5ff;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .btn-primary, .btn-secondary, .btn-copy, .btn-small {
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 15px;
+      color: #fff;
+      background: var(--shopee);
+      transition: opacity 0.15s;
+    }
+
+    .btn-primary.pi-btn { background: var(--pi); }
+    .btn-primary:hover:not(:disabled) { background: var(--shopee-dark); }
+    .btn-primary.pi-btn:hover:not(:disabled) { background: var(--pi-dark); }
+    .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 13px;
+      background: #ede9fe;
+      color: #5b21b6;
+    }
+
+    .idea-card {
+      background: #fff;
+      border: 1px solid #e9d5ff;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    .idea-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 4px 0;
+    }
+
+    .idea-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+
+    .idea-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .idea-link {
+      font-size: 12px;
+      color: var(--pi);
+      text-decoration: none;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .badge-info { background: #dbeafe; color: #1e40af; }
+
+    .error-box {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .result-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .head-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-copy {
+      padding: 7px 11px;
+      font-size: 12px;
+      background: var(--ok);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .btn-copy.copied { background: #15803d; }
+
+    .btn-small {
+      padding: 7px 10px;
+      font-size: 12px;
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .out-card {
+      border: 1px solid var(--border-soft);
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .out-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .out-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .out-body {
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #1e293b;
+      margin: 0;
+    }
+
+    .seg-item {
+      background: #fff;
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 9px;
+      margin-bottom: 7px;
+      font-size: 13px;
+    }
+
+    .seg-item:last-child { margin-bottom: 0; }
+
+    .seg-time {
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .seg-line { margin: 2px 0; color: #334155; }
+
+    .prompt-item {
+      background: #fff;
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 9px;
+      margin-bottom: 8px;
+    }
+
+    .prompt-item:last-child { margin-bottom: 0; }
+
+    .counter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .check-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: #334155;
+    }
+
+    .check-list li { margin-bottom: 4px; }
+
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
-    <div class="card">
-        <h2>🎬 Affiliate Content Generator</h2>
-        <p class="subtitle">Shopee Video & Facebook Reels (GPT-4o-Mini)</p>
+  <div class="app">
+    <div class="panel">
+      <h1>🎬 Assisten Content Studio</h1>
+      <p class="subtitle">Shopee Affiliate &amp; Pi Network • Gemini API</p>
 
-        <label for="prompt">Detail Produk & Keunggulan:</label>
-        <textarea id="prompt" placeholder="Contoh: Jas Hujan Pria PVC Waterproof tebal anti rembes, celana pres ganda anti sobek, scotlight malam"></textarea>
-        
-        <label for="affLink">Link Afiliasi Anda:</label>
-        <input type="text" id="affLink" value="https://s.shopee.co.id/AKcHInhVra" placeholder="https://s.shopee.co.id/...">
+      <div class="tabs">
+        <button id="tab-shopee" type="button" class="tab-btn active-shopee">🛒 Shopee Affiliate</button>
+        <button id="tab-pi" type="button" class="tab-btn">π Pi Network</button>
+      </div>
 
-        <button id="btn" onclick="generateAll()">⚡ Buatkan Naskah & Paket Posting</button>
-
-        <div id="output-box">
-            <div class="output-header">
-                <label>📋 Hasil Naskah, Deskripsi, Tagar & Link:</label>
-                <button class="copy-btn" id="copy-btn" onclick="copyToClipboard()">Copas Semua Teks</button>
-            </div>
-            <pre id="output"></pre>
+      <!-- FORM SHOPEE -->
+      <div id="form-shopee">
+        <div class="field">
+          <label for="sp-input">Detail Produk &amp; Keunggulan *</label>
+          <textarea id="sp-input" placeholder="Contoh: Wardah Lightening Day/Night Cream, mengandung Advanced Niacinamide, tekstur ringan cepat meresap, cocok untuk kulit kusam..."></textarea>
         </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="sp-price">Harga / Promo (opsional)</label>
+            <input id="sp-price" type="text" placeholder="Contoh: Promo 27 ribuan" />
+          </div>
+          <div class="field">
+            <label for="sp-link">Link Afiliasi Shopee (opsional)</label>
+            <input id="sp-link" type="url" placeholder="https://s.shopee.co.id/..." />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="sp-duration">Format Durasi</label>
+            <select id="sp-duration">
+              <option value="60">1 Menit (6 Segmen)</option>
+              <option value="20">2-Shot Singkat (±20 dtk)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sp-tone">Gaya Bahasa</label>
+            <select id="sp-tone">
+              <option value="review">Review Jujur / Santai</option>
+              <option value="promo">Promo Cepat (CTA Kuat)</option>
+              <option value="edukasi">Masalah → Solusi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          <strong>Aturan FB Pro Aman:</strong> Export video 100% bersih tanpa watermark (hapus ending CapCut &amp; matikan fitur bagikan otomatis Shopee Video ke FB/IG).
+        </div>
+
+        <button id="btn-gen-shopee" type="button" class="btn-primary">⚡ Buat Paket Shopee</button>
+      </div>
+
+      <!-- FORM PI NETWORK -->
+      <div id="form-pi" class="hidden">
+        <div class="radar-box">
+          <button id="btn-radar" type="button" class="btn-secondary">📡 Ambil 3 Ide Terbaru Hari Ini</button>
+          <div id="radar-status" class="idea-meta hidden" style="margin-top:8px;"></div>
+          <div id="radar-list"></div>
+        </div>
+
+        <div class="field">
+          <label for="pi-input">Teks Postingan X / Berita / Rumor *</label>
+          <textarea id="pi-input" placeholder="Tempel teks postingan, berita singkat, atau pilih ide dari tombol Radar di atas..."></textarea>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="pi-angle">Sudut Pandang</label>
+            <select id="pi-angle">
+              <option value="cek_fakta">Cek Fakta vs Rumor</option>
+              <option value="edukasi">Update &amp; Edukasi</option>
+              <option value="tutorial">Tutorial / dApp / Node</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pi-duration">Format Durasi</label>
+            <select id="pi-duration">
+              <option value="60">1 Menit (6 Segmen)</option>
+              <option value="30">Singkat (±30 dtk)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tip-box pi-tip">
+          <strong>Anti-blokir:</strong> Tanpa scraping FB/IG/X/TikTok. Cukup tempel teks postingan atau gunakan Radar Ide RSS di atas.
+        </div>
+
+        <button id="btn-gen-pi" type="button" class="btn-primary pi-btn">⚡ Buat Paket Pi Network</button>
+      </div>
     </div>
 
-    <script>
-        async function generateAll() {
-            const promptInput = document.getElementById('prompt').value.trim();
-            const affLinkInput = document.getElementById('affLink').value.trim();
-            const btn = document.getElementById('btn');
-            const outputBox = document.getElementById('output-box');
-            const output = document.getElementById('output');
-            
-            if(!promptInput) return alert('Ketik detail produk terlebih dahulu!');
-            
-            btn.disabled = true;
-            btn.innerText = '⏳ Memproses Naskah AI...';
-            outputBox.style.display = 'block';
-            output.innerText = 'Sedang menyusun naskah, Hook, deskripsi & tagar...';
+    <div id="error-box" class="error-box hidden"></div>
 
-            try {
-                const res = await fetch('/api/generate', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ prompt: promptInput, affiliateLink: affLinkInput })
-                });
-                
-                const data = await res.json();
+    <div id="result-panel" class="panel hidden">
+      <div class="result-head">
+        <h2>📦 Paket Siap Pakai</h2>
+        <div class="head-actions">
+          <button id="btn-copy-all" type="button" class="btn-copy">Salin Semua</button>
+          <button id="btn-reset" type="button" class="btn-small">Hapus Hasil</button>
+        </div>
+      </div>
+      <div id="result-warning" class="tip-box hidden"></div>
+      <div id="result-body"></div>
+    </div>
+  </div>
 
-                if (res.ok) {
-                    output.innerText = data.result;
-                } else {
-                    output.innerText = 'Error Server: ' + (data.error || 'Terjadi kesalahan pada server Vercel.');
-                }
-            } catch(e) {
-                output.innerText = 'Gagal terhubung ke server Vercel: ' + e.message;
-            } finally {
-                btn.disabled = false;
-                btn.innerText = '⚡ Buatkan Naskah & Paket Posting';
+  <script>
+    (function () {
+      const tabShopee = document.getElementById('tab-shopee');
+      const tabPi = document.getElementById('tab-pi');
+      const formShopee = document.getElementById('form-shopee');
+      const formPi = document.getElementById('form-pi');
+      const errorBox = document.getElementById('error-box');
+      const resultPanel = document.getElementById('result-panel');
+      const resultBody = document.getElementById('result-body');
+      const resultWarning = document.getElementById('result-warning');
+      const btnCopyAll = document.getElementById('btn-copy-all');
+      const btnReset = document.getElementById('btn-reset');
+      const btnGenShopee = document.getElementById('btn-gen-shopee');
+      const btnGenPi = document.getElementById('btn-gen-pi');
+      const btnRadar = document.getElementById('btn-radar');
+      const radarStatus = document.getElementById('radar-status');
+      const radarList = document.getElementById('radar-list');
+
+      let currentMode = 'shopee';
+      let fullCopyBuffer = '';
+      let isBusy = false;
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (typeof text === 'string') node.textContent = text;
+        return node;
+      }
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.remove('hidden');
+      }
+
+      function clearError() {
+        errorBox.textContent = '';
+        errorBox.classList.add('hidden');
+      }
+
+      function switchMode(mode) {
+        currentMode = mode === 'pi' ? 'pi' : 'shopee';
+        clearError();
+        if (currentMode === 'shopee') {
+          tabShopee.className = 'tab-btn active-shopee';
+          tabPi.className = 'tab-btn';
+          formShopee.classList.remove('hidden');
+          formPi.classList.add('hidden');
+        } else {
+          tabShopee.className = 'tab-btn';
+          tabPi.className = 'tab-btn active-pi';
+          formShopee.classList.add('hidden');
+          formPi.classList.remove('hidden');
+        }
+        try { localStorage.setItem('studio_last_mode', currentMode); } catch {}
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch {}
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      async function copyText(text, btn) {
+        const orig = btn.textContent;
+        let ok = false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } else {
+            ok = fallbackCopy(text);
+          }
+        } catch {
+          ok = fallbackCopy(text);
+        }
+        btn.textContent = ok ? 'Tersalin ✓' : 'Gagal Salin';
+        if (ok) btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove('copied');
+        }, 1500);
+      }
+
+      function makeCard(title, copyValue, bodyNode, extraBtn) {
+        const card = el('div', 'out-card');
+        const head = el('div', 'out-card-head');
+        head.appendChild(el('div', 'out-title', title));
+        const btnGroup = el('div', 'head-actions');
+        if (extraBtn) btnGroup.appendChild(extraBtn);
+        if (typeof copyValue === 'string' || typeof copyValue === 'function') {
+          const copyBtn = el('button', 'btn-copy', 'Salin');
+          copyBtn.type = 'button';
+          copyBtn.addEventListener('click', () => {
+            const val = typeof copyValue === 'function' ? copyValue() : copyValue;
+            copyText(val, copyBtn);
+          });
+          btnGroup.appendChild(copyBtn);
+        }
+        head.appendChild(btnGroup);
+        card.appendChild(head);
+        card.appendChild(bodyNode);
+        return card;
+      }
+
+      function makeTextCard(title, text) {
+        const safeText = String(text || '-');
+        const p = el('p', 'out-body', safeText);
+        return makeCard(title, safeText, p);
+      }
+
+      function badgeClassForStatus(status) {
+        const s = String(status || '').toLowerCase();
+        if (s.includes('resmi')) return 'badge badge-ok';
+        if (s.includes('rumor')) return 'badge badge-danger';
+        if (s.includes('verifikasi')) return 'badge badge-warn';
+        return 'badge badge-info';
+      }
+
+      function buildSegmentsText(segments) {
+        return (segments || []).map((seg, i) => {
+          return `${i + 1}. [${seg.waktu || ''}] ${seg.bagian || ''}\nVisual: ${seg.visual || '-'}\nVO: ${seg.vo || '-'}`;
+        }).join('\n\n');
+      }
+
+      function renderShopee(r) {
+        const partsAll = [];
+        const addAll = (label, text) => {
+          if (text) partsAll.push(`=== ${label} ===\n${text}`);
+        };
+
+        // Hook
+        resultBody.appendChild(makeTextCard('🎯 Teks Hook Layar (0–3 dtk)', r.hook_layar));
+        addAll('HOOK LAYAR', r.hook_layar);
+
+        // Catatan Rakit
+        if (r.catatan_rakit) {
+          resultBody.appendChild(makeTextCard('🛠️ Catatan Rakit (Gemini AI + Foto Asli)', r.catatan_rakit));
+          addAll('CATATAN RAKIT', r.catatan_rakit);
+        }
+
+        // Segmen Video
+        const segWrap = el('div');
+        const segText = buildSegmentsText(r.segmen_video);
+        (r.segmen_video || []).forEach((seg) => {
+          const box = el('div', 'seg-item');
+          box.appendChild(el('div', 'seg-time', `${seg.waktu || ''} • ${seg.bagian || ''}`));
+          box.appendChild(el('div', 'seg-line', `Visual: ${seg.visual || '-'}`));
+          box.appendChild(el('div', 'seg-line', `VO: ${seg.vo || '-'}`));
+          segWrap.appendChild(box);
+        });
+        resultBody.appendChild(makeCard('🎬 Alur Segmen Video', segText, segWrap));
+        addAll('ALUR SEGMEN VIDEO', segText);
+
+        // VO Lengkap
+        resultBody.appendChild(makeTextCard('🎙️ Naskah Voice-Over (Siap TTS/CapCut)', r.vo_lengkap));
+        addAll('VOICE-OVER LENGKAP', r.vo_lengkap);
+
+        // Prompt Gemini AI
+        const promptWrap = el('div');
+        const promptsAllText = (r.prompt_gemini || []).map((p) => `${p.judul || 'Klip'}\n${p.prompt || ''}`).join('\n\n');
+        (r.prompt_gemini || []).forEach((item, idx) => {
+          const pbox = el('div', 'prompt-item');
+          const phead = el('div', 'out-card-head');
+          phead.appendChild(el('div', 'out-title', item.judul || `Klip ${idx + 1}`));
+          const b = el('button', 'btn-copy', 'Salin Prompt');
+          b.type = 'button';
+          b.addEventListener('click', () => copyText(item.prompt || '', b));
+          phead.appendChild(b);
+          pbox.appendChild(phead);
+          pbox.appendChild(el('p', 'out-body', item.prompt || '-'));
+          promptWrap.appendChild(pbox);
+        });
+        resultBody.appendChild(makeCard('✨ Prompt Klip Video Gemini AI (9:16)', promptsAllText, promptWrap));
+        addAll('PROMPT GEMINI AI', promptsAllText);
+
+        // Caption Shopee Editable + Live Counter
+        const spWrap = el('div');
+        const spTa = document.createElement('textarea');
+        spTa.value = r.caption_shopee || '';
+        spTa.style.minHeight = '76px';
+        const counterRow = el('div', 'counter-row');
+        const counterStatus = el('span', 'badge badge-ok');
+        const counterHint = el('span', '', 'Batas Shopee Video: 150 karakter');
+        function updateCounter() {
+          const len = spTa.value.length;
+          counterStatus.textContent = `${len} / 150 karakter`;
+          counterStatus.className = len <= 150 ? 'badge badge-ok' : 'badge badge-danger';
+        }
+        spTa.addEventListener('input', updateCounter);
+        updateCounter();
+        counterRow.appendChild(counterStatus);
+        counterRow.appendChild(counterHint);
+        spWrap.appendChild(spTa);
+        resultBody.appendChild(makeCard('🧡 Caption Shopee Video (≤150 kar)', () => spTa.value, spWrap));
+        addAll('CAPTION SHOPEE VIDEO', r.caption_shopee);
+
+        // Caption FB/IG
+        resultBody.appendChild(makeTextCard('📘 Caption FB Reels & IG Reels', r.caption_fb_ig));
+        addAll('CAPTION FB & IG REELS', r.caption_fb_ig);
+
+        // Pin Comment
+        resultBody.appendChild(makeTextCard('📌 Komentar Pertama (Pin) FB Reels', r.komentar_pin_fb));
+        addAll('KOMENTAR PIN FB REELS', r.komentar_pin_fb);
+
+        // Checklist Aman
+        const ul = el('ul', 'check-list');
+        [
+          'Export video bersih dari CapCut (hapus ending & tanpa watermark).',
+          'Di Shopee Video: matikan "Izinkan penggunaan ulang konten".',
+          'Di Shopee Video: matikan "Secara otomatis bagikan ke FB/IG".',
+          'Upload file bersih secara terpisah ke FB Reels & IG Reels, lalu sematkan (pin) link di komentar pertama FB.'
+        ].forEach((t) => ul.appendChild(el('li', '', t)));
+        resultBody.appendChild(makeCard('✅ Checklist Upload Aman', null, ul));
+
+        fullCopyBuffer = partsAll.join('\n\n');
+      }
+
+      function renderPi(r) {
+        const partsAll = [];
+        const addAll = (label, text) => {
+          if (text) partsAll.push(`=== ${label} ===\n${text}`);
+        };
+
+        // Filter Fakta vs Rumor
+        const ff = r.filter_fakta || {};
+        const ffWrap = el('div');
+        ffWrap.appendChild(el('span', badgeClassForStatus(ff.status), ff.status || 'Perlu Verifikasi'));
+        const f1 = el('p', 'out-body', `\nFakta/Inti: ${ff.fakta_inti || '-'}`);
+        const f2 = el('p', 'out-body', `\nYang perlu hati-hati: ${ff.yang_perlu_hati_hati || '-'}`);
+        ffWrap.appendChild(f1);
+        ffWrap.appendChild(f2);
+        const ffText = `Status: ${ff.status || '-'}\nFakta/Inti: ${ff.fakta_inti || '-'}\nHati-hati: ${ff.yang_perlu_hati_hati || '-'}`;
+        resultBody.appendChild(makeCard('🔍 Filter Fakta vs. Rumor', ffText, ffWrap));
+        addAll('FILTER FAKTA VS RUMOR', ffText);
+
+        // Hook
+        resultBody.appendChild(makeTextCard('🎯 Teks Hook Layar (0–3 dtk)', r.hook_layar));
+        addAll('HOOK LAYAR', r.hook_layar);
+
+        // Segmen
+        const segWrap = el('div');
+        const segText = buildSegmentsText(r.segmen_video);
+        (r.segmen_video || []).forEach((seg) => {
+          const box = el('div', 'seg-item');
+          box.appendChild(el('div', 'seg-time', `${seg.waktu || ''} • ${seg.bagian || ''}`));
+          box.appendChild(el('div', 'seg-line', `Visual: ${seg.visual || '-'}`));
+          box.appendChild(el('div', 'seg-line', `VO: ${seg.vo || '-'}`));
+          segWrap.appendChild(box);
+        });
+        resultBody.appendChild(makeCard('🎬 Alur Segmen Video', segText, segWrap));
+        addAll('ALUR SEGMEN VIDEO', segText);
+
+        // VO
+        resultBody.appendChild(makeTextCard('🎙️ Naskah Voice-Over (Siap TTS/CapCut)', r.vo_lengkap));
+        addAll('VOICE-OVER LENGKAP', r.vo_lengkap);
+
+        // SRT + Unduh button
+        const srtText = String(r.srt_draf || '').replace(/\\n/g, '\n');
+        const dlBtn = el('button', 'btn-small', 'Unduh .srt');
+        dlBtn.type = 'button';
+        dlBtn.addEventListener('click', () => {
+          const blob = new Blob([srtText], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `pi-network-${Date.now()}.srt`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+        resultBody.appendChild(makeCard('💬 Draf Subtitle (.srt)', srtText, el('p', 'out-body', srtText || '-'), dlBtn));
+        addAll('DRAF SUBTITLE SRT', srtText);
+
+        // Prompt Gemini AI
+        const promptWrap = el('div');
+        const promptsAllText = (r.prompt_gemini || []).map((p) => `${p.judul || 'Klip'}\n${p.prompt || ''}`).join('\n\n');
+        (r.prompt_gemini || []).forEach((item, idx) => {
+          const pbox = el('div', 'prompt-item');
+          const phead = el('div', 'out-card-head');
+          phead.appendChild(el('div', 'out-title', item.judul || `Klip ${idx + 1}`));
+          const b = el('button', 'btn-copy', 'Salin Prompt');
+          b.type = 'button';
+          b.addEventListener('click', () => copyText(item.prompt || '', b));
+          phead.appendChild(b);
+          pbox.appendChild(phead);
+          pbox.appendChild(el('p', 'out-body', item.prompt || '-'));
+          promptWrap.appendChild(pbox);
+        });
+        resultBody.appendChild(makeCard('✨ Prompt Klip Video Gemini AI (9:16)', promptsAllText, promptWrap));
+        addAll('PROMPT GEMINI AI', promptsAllText);
+
+        // Deskripsi Bilingual
+        resultBody.appendChild(makeTextCard('🌐 Deskripsi Bilingual + 5 Tagar Global', r.deskripsi_bilingual));
+        addAll('DESKRIPSI BILINGUAL', r.deskripsi_bilingual);
+
+        // Pinned Disclaimer
+        resultBody.appendChild(makeTextCard('📌 Pinned Disclaimer (Komentar Pin)', r.pinned_disclaimer));
+        addAll('PINNED DISCLAIMER', r.pinned_disclaimer);
+
+        // Ide Produk Shopee
+        if (r.ide_shopee_relevan) {
+          resultBody.appendChild(makeTextCard('🛒 Ide Selipan Produk Shopee Relevan', r.ide_shopee_relevan));
+          addAll('IDE PRODUK SHOPEE RELEVAN', r.ide_shopee_relevan);
+        }
+
+        fullCopyBuffer = partsAll.join('\n\n');
+      }
+
+      async function generateContent() {
+        if (isBusy) return;
+        clearError();
+
+        const mode = currentMode;
+        const payload = mode === 'shopee'
+          ? {
+              mode: 'shopee',
+              input: document.getElementById('sp-input').value.trim(),
+              pricePromo: document.getElementById('sp-price').value.trim(),
+              affiliateLink: document.getElementById('sp-link').value.trim(),
+              duration: document.getElementById('sp-duration').value,
+              tone: document.getElementById('sp-tone').value
             }
+          : {
+              mode: 'pi',
+              input: document.getElementById('pi-input').value.trim(),
+              angle: document.getElementById('pi-angle').value,
+              duration: document.getElementById('pi-duration').value
+            };
+
+        if (!payload.input) {
+          showError(mode === 'shopee'
+            ? 'Isi dulu Detail Produk & Keunggulan sebelum membuat naskah.'
+            : 'Tempel teks postingan/berita atau pilih salah satu ide dari Radar terlebih dahulu.');
+          return;
         }
 
-        function copyToClipboard() {
-            const text = document.getElementById('output').innerText;
-            navigator.clipboard.writeText(text).then(() => {
-                const copyBtn = document.getElementById('copy-btn');
-                copyBtn.innerText = '✓ Berhasil Copas!';
-                setTimeout(() => copyBtn.innerText = 'Copas Semua Teks', 2000);
-            });
+        const activeBtn = mode === 'shopee' ? btnGenShopee : btnGenPi;
+        const origLabel = activeBtn.textContent;
+        isBusy = true;
+        btnGenShopee.disabled = true;
+        btnGenPi.disabled = true;
+        activeBtn.textContent = '⏳ Menyusun paket dengan Gemini...';
+
+        try {
+          const res = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || `Error server (HTTP ${res.status})`);
+          }
+
+          resultBody.innerHTML = '';
+          resultWarning.classList.add('hidden');
+          fullCopyBuffer = '';
+
+          if (data.warning) {
+            resultWarning.textContent = data.warning;
+            resultWarning.classList.remove('hidden');
+          }
+
+          if (data.raw) {
+            fullCopyBuffer = data.raw;
+            resultBody.appendChild(makeTextCard('📄 Hasil Naskah (Teks Mentah)', data.raw));
+          } else if (data.mode === 'pi') {
+            renderPi(data.result || {});
+          } else {
+            renderShopee(data.result || {});
+          }
+
+          resultPanel.classList.remove('hidden');
+          resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (err) {
+          showError(err.message || 'Gagal menghubungi server.');
+        } finally {
+          // Jeda 3 detik untuk mencegah klik ganda / rate limit 429
+          setTimeout(() => {
+            isBusy = false;
+            btnGenShopee.disabled = false;
+            btnGenPi.disabled = false;
+            activeBtn.textContent = origLabel;
+          }, 3000);
         }
-    </script>
+      }
+
+      async function loadRadarIdeas() {
+        clearError();
+        btnRadar.disabled = true;
+        btnRadar.textContent = '⏳ Memindai RSS resmi & berita...';
+        radarStatus.classList.add('hidden');
+        radarList.innerHTML = '';
+
+        try {
+          const res = await fetch('/api/ideas', { method: 'GET' });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || `Gagal memuat radar ide (HTTP ${res.status})`);
+          }
+
+          radarStatus.textContent = data.ringkasan_sumber || '3 ide terbaru siap dipilih:';
+          radarStatus.classList.remove('hidden');
+
+          (data.ide || []).forEach((idea) => {
+            const card = el('div', 'idea-card');
+            card.appendChild(el('span', badgeClassForStatus(idea.kategori), idea.kategori || 'Berita'));
+            card.appendChild(el('div', 'idea-title', idea.judul || 'Ide Pi Network'));
+            card.appendChild(el('p', 'idea-meta', idea.alasan || ''));
+
+            const actions = el('div', 'idea-actions');
+            const useBtn = el('button', 'btn-small', 'Pakai Ide Ini →');
+            useBtn.type = 'button';
+            useBtn.style.background = '#ede9fe';
+            useBtn.style.color = '#5b21b6';
+            useBtn.addEventListener('click', () => {
+              const piInput = document.getElementById('pi-input');
+              piInput.value = `${idea.judul}\n${idea.ringkasan_bahan || ''}${idea.sumber_label ? `\nSumber: ${idea.sumber_label}` : ''}`;
+              const angleSelect = document.getElementById('pi-angle');
+              if (['cek_fakta', 'edukasi', 'tutorial'].includes(idea.sudut_konten)) {
+                angleSelect.value = idea.sudut_konten;
+              }
+              piInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              piInput.focus();
+            });
+            actions.appendChild(useBtn);
+
+            if (idea.sumber_link && /^https?:\/\//i.test(idea.sumber_link)) {
+              const link = el('a', 'idea-link', `Lihat sumber (${idea.sumber_label || 'link'}) ↗`);
+              link.href = idea.sumber_link;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              actions.appendChild(link);
+            }
+
+            card.appendChild(actions);
+            radarList.appendChild(card);
+          });
+        } catch (err) {
+          showError(err.message || 'Gagal memuat Radar Ide.');
+        } finally {
+          setTimeout(() => {
+            btnRadar.disabled = false;
+            btnRadar.textContent = '📡 Ambil 3 Ide Terbaru Hari Ini';
+          }, 5000);
+        }
+      }
+
+      tabShopee.addEventListener('click', () => switchMode('shopee'));
+      tabPi.addEventListener('click', () => switchMode('pi'));
+      btnGenShopee.addEventListener('click', generateContent);
+      btnGenPi.addEventListener('click', generateContent);
+      btnRadar.addEventListener('click', loadRadarIdeas);
+      btnCopyAll.addEventListener('click', () => copyText(fullCopyBuffer, btnCopyAll));
+      btnReset.addEventListener('click', () => {
+        resultBody.innerHTML = '';
+        fullCopyBuffer = '';
+        resultPanel.classList.add('hidden');
+        clearError();
+      });
+
+      try {
+        const saved = localStorage.getItem('studio_last_mode');
+        if (saved === 'pi') switchMode('pi');
+      } catch {}
+    })();
+  </script>
 </body>
 </html>

@@ -317,14 +317,14 @@ Gunakan struktur JSON persis seperti ini:
   ],
   "vo_lengkap": "gabungan naskah voice-over utuh siap tempel ke TTS/CapCut",
   "srt_draf": "1\\n00:00:00,000 --> 00:00:10,000\\nBaris subtitle...\\n\\n2\\n...",
- "prompt_gemini": [
+"prompt_gemini": [
     {
       "judul": "Klip 1 - Pembuka / Hook (9:16, 8-10 dtk)",
-      "prompt": "detailed English prompt for Gemini video generation"
+      "prompt": "Detailed English 9:16 vertical 4K photorealistic video prompt anchored to the topic and attached reference image(s)/video if provided (preserve exact reference visuals), real environment, dynamic action, specific camera movement, realistic lighting, ending with: no added watermarks, no extra third-party logos, no floating text overlays, no distorted generated text (preserve only original details from the reference)."
     },
     {
       "judul": "Klip 2 - B-Roll / Penutup (9:16, 8-10 dtk)",
-      "prompt": "detailed English prompt for Gemini video generation"
+      "prompt": "Detailed English 9:16 vertical 4K photorealistic B-roll prompt anchored to the topic and attached reference image(s)/video if provided (preserve exact reference visuals), concrete real-world detail, smooth camera movement, cinematic depth of field, ending with: no added watermarks, no extra third-party logos, no floating text overlays, no distorted generated text (preserve only original details from the reference)."
     }
   ],
   "deskripsi_bilingual": "Paragraf Indonesia singkat + Paragraf Inggris singkat + tepat 5 tagar global",

@@ -256,14 +256,14 @@ Gunakan struktur JSON persis seperti ini:
     }
   ],
   "vo_lengkap": "gabungan seluruh naskah voice-over mengalir siap tempel ke TTS/CapCut",
-  "prompt_gemini": [
+ "prompt_gemini": [
     {
-      "judul": "Klip 1 - Pembuka (9:16, 8-10 dtk)",
-      "prompt": "detailed English prompt for Gemini video generation"
+      "judul": "Klip 1 - Pembuka / Hook (9:16, 8-10 dtk)",
+      "prompt": "Strictly match the attached reference image(s)/video (preserve exact shape, color, material, proportions, height, and original markings). Detailed English 9:16 vertical 4K photorealistic video prompt with real-world environment matching the product, physical action/motion, specific camera movement, realistic lighting, ending with: no added watermarks, no extra third-party logos, no floating text overlays, no distorted generated text (preserve only original details from the reference)."
     },
     {
-      "judul": "Klip 2 - Detail/Transisi (9:16, 8-10 dtk)",
-      "prompt": "detailed English prompt for Gemini video generation"
+      "judul": "Klip 2 - Detail / Penggunaan (9:16, 8-10 dtk)",
+      "prompt": "Strictly match the attached reference image(s)/video (preserve exact texture, sole/construction details, color, and original markings). Detailed English 9:16 vertical 4K photorealistic close-up/action video prompt demonstrating real usage or key feature (e.g. water resistance, anti-slip grip, material flexibility), smooth macro camera movement, realistic depth of field, ending with: no added watermarks, no extra third-party logos, no floating text overlays, no distorted generated text (preserve only original details from the reference)."
     }
   ],
   "caption_shopee": "maksimal 140 karakter dengan emoji secukupnya, tagar singkat, dan CTA keranjang oranye",

@@ -228,8 +228,11 @@ Aturan wajib:
 1. Jawab HANYA dalam format JSON valid sesuai skema yang diminta, tanpa teks tambahan di luar JSON.
 2. Jangan mengarang angka harga, diskon, izin BPOM, klaim medis, atau spesifikasi yang tidak ditulis pengguna.
 3. Hindari kalimat testimoni palsu dari presenter AI (gunakan sudut rekomendasi/informasi produk).
-4. Semua prompt video Gemini AI wajib dalam Bahasa Inggris, rasio 9:16 vertical, 4K photorealistic, pencahayaan natural, dan memuat larangan: no watermark, no logos, no floating text, no distorted text. Jika produk bertutup/berkemasan, kunci posisi tutup agar tetap diam dan tertutup rapat supaya tidak muncul bug tutup bergerak sendiri.
-5. Maksimal 2 klip Gemini AI (pembuka & transisi/detail). Di catatan_rakit, arahkan agar sisa durasi diisi foto asli produk Shopee di CapCut supaya teks label 100% akurat dan export 100% bersih tanpa watermark untuk FB Pro.
+4. Batasi prompt_gemini MAKSIMAL 2 klip video AI (Klip 1 Pembuka/Hook & Klip 2 Detail/Penggunaan). Wajib Bahasa Inggris, rasio 9:16 vertical, 4K photorealistic. Setiap prompt WAJIB:
+   - Diawali pengunci referensi: "Strictly match the attached reference image(s)/video: preserve the exact product shape, color, material texture, proportions, height, and original markings/branding from the reference without altering, redesigning, or simplifying them."
+   - Menampilkan latar & adegan nyata sesuai fungsi produk (HINDARI "clean neutral background" atau studio polos tanpa konteks), aksi fisik/penggunaan realistis, pencahayaan alami/sinematik, serta pergerakan kamera spesifik (misalnya slow low-angle push-in, smooth handheld pan, macro rack focus).
+   - Menulis batasan akhir yang tidak merusak referensi: "no added watermarks, no extra third-party logos, no floating text overlays, no distorted generated text (preserve only original details from the reference)." JANGAN menulis "no logos" mentah agar detail/merek asli produk di gambar referensi tidak ikut hilang.
+   5. Maksimal 2 klip Gemini AI (pembuka & transisi/detail). Di catatan_rakit, arahkan agar sisa durasi diisi foto asli produk Shopee di CapCut supaya teks label 100% akurat dan export 100% bersih tanpa watermark untuk FB Pro.
 6. caption_shopee WAJIB maksimal 140 karakter (termasuk spasi, emoji, tagar) dan mengajak klik keranjang oranye.
 7. Pada caption_fb_ig dan komentar_pin_fb, JANGAN menulis kata "link resmi" atau mengklaim toko resmi/Official Store kecuali tertulis jelas oleh pengguna; gunakan frasa "link produk" atau "link Shopee".`;
     

@@ -320,11 +320,11 @@ Gunakan struktur JSON persis seperti ini:
 "prompt_gemini": [
     {
       "judul": "Klip 1 - Pembuka / Hook (9:16, 8-10 dtk)",
-      "prompt": "Detailed English 9:16 vertical 4K photorealistic video prompt anchored to the topic and attached reference image(s)/video if provided (preserve exact reference visuals), real environment, dynamic action, specific camera movement, realistic lighting, ending with: no added watermarks, no extra third-party logos, no floating text overlays, no distorted generated text (preserve only original details from the reference)."
+      "prompt": "Tulis langsung prompt Bahasa Inggris siap pakai (TANPA kalimat meta seperti 'Detailed English prompt' atau 'ending with:') yang diawali rasio 9:16 vertical 4K photorealistic, adegan & aksi nyata sesuai topik, sudut/gerakan kamera spesifik, pencahayaan alami, dan diakhiri pengaman tanpa watermark/teks rusak."
     },
     {
       "judul": "Klip 2 - B-Roll / Penutup (9:16, 8-10 dtk)",
-      "prompt": "Detailed English 9:16 vertical 4K photorealistic B-roll prompt anchored to the topic and attached reference image(s)/video if provided (preserve exact reference visuals), concrete real-world detail, smooth camera movement, cinematic depth of field, ending with: no added watermarks, no extra third-party logos, no floating text overlays, no distorted generated text (preserve only original details from the reference)."
+      "prompt": "Tulis langsung prompt Bahasa Inggris siap pakai (TANPA kalimat meta seperti 'Detailed English prompt' atau 'ending with:') yang diawali rasio 9:16 vertical 4K photorealistic, pencahayaan senada dengan Klip 1, detail aksi nyata/ekspresi, gerakan kamera halus, dan diakhiri pengaman tanpa watermark/teks rusak."
     }
   ],
   "deskripsi_bilingual": "Paragraf Indonesia singkat + Paragraf Inggris singkat + tepat 5 tagar global",
